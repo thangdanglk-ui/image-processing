@@ -1,0 +1,12 @@
+=== THỐNG KÊ CHI TIẾT BỘ DỮ LIỆU BRAIN TUMOR MRI ===
+Tổng ảnh hợp lệ (sau lọc trùng MD5): 7013
+
+[Tập Train + Val] Số lượng: 5429 (no=1281, yes=4148)
+  - Width : min=150, max=1375, mean=458.8 px
+  - Height: min=168, max=1446, mean=462.2 px
+  - Định dạng: {'.jpg': 5429} | Kênh màu gốc: {'RGB': 3075, 'L': 2350, 'RGBA': 3, 'P': 1}
+
+[Tập Test độc lập] Số lượng: 1584 (no=400, yes=1184)
+  - Width : min=150, max=1149, mean=435.2 px
+  - Height: min=167, max=1019, mean=438.1 px
+  - Định dạng: {'.jpg': 1584} | Kênh màu gốc: {'RGB': 875, 'L': 709}

@@ -1,0 +1,2 @@
+model,accuracy,precision,recall,f1,roc_auc,train_sec
+Classical Baseline (HOG + Hist + SVM),0.9823,0.9991,0.9772,0.988,0.9964,43.7

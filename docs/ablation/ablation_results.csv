@@ -1,0 +1,4 @@
+experiment,params,val_acc,test_acc,precision,recall,f1,roc_auc,train_sec
+PlainCNN_Raw,1182434,0.9791,0.9198,1.0,0.8927,0.9433,0.9924,279.9
+BrainTumorCNN_Raw,1248098,0.9877,0.9615,1.0,0.9485,0.9736,0.9964,292.8
+BrainTumorCNN_Preprocess,1248098,0.989,0.9684,1.0,0.9578,0.9784,0.9935,485.1
