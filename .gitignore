@@ -2,6 +2,7 @@
 .idea/
 __pycache__/
 *.pyc
+*.docx
 dataset/train/
 dataset/test/
 dataset/smoke_test/
