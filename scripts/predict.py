@@ -17,7 +17,12 @@ def main():
     parser.add_argument("--weights", type=str, default="models/weights/best_brain_tumor_cnn.pth")
     parser.add_argument("--save_cam", type=str, default="", help="Đường dẫn lưu ảnh Grad-CAM overlay (tùy chọn)")
     parser.add_argument("--alpha", type=float, default=0.45)
-    parser.add_argument("--preprocess", action="store_true", help="Bật tiền xử lý (mặc định theo checkpoint)")
+    parser.add_argument(
+        "--preprocess",
+        action=argparse.BooleanOptionalAction,
+        default=None,
+        help="Bật/tắt tiền xử lý (--preprocess / --no-preprocess). Mặc định đọc từ checkpoint.",
+    )
     args = parser.parse_args()
 
     img_path = Path(args.image)
@@ -27,10 +32,10 @@ def main():
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     ckpt = torch.load(args.weights, map_location=device, weights_only=True)
     img_size = int(ckpt.get("img_size", 224))
-    use_prep = args.preprocess or bool(ckpt.get("preprocess", False))
+    use_prep = bool(ckpt.get("preprocess", False)) if args.preprocess is None else args.preprocess
 
     model = BrainTumorCNN(in_channels=1, num_classes=2).to(device)
-    model.load_state_dict(ckpt["model_state_dict"])
+    model.load_state_dict(ckpt["model_state_dict"], strict=True)
     model.eval()
 
     arr = np.array(Image.open(img_path).convert("L"), dtype=np.uint8)
@@ -42,7 +47,10 @@ def main():
     tensor = ((tensor - 0.5) / 0.5).to(device)
 
     gradcam = GradCAM(model, model.stage4)
-    cam, pred_class, confidence = gradcam.generate(tensor)
+    try:
+        cam, pred_class, confidence = gradcam.generate(tensor)
+    finally:
+        gradcam.remove_hooks()
     label_text = "Có khối u (yes)" if pred_class == 1 else "Không có khối u (no)"
 
     print(f"Ảnh       : {img_path.name}")

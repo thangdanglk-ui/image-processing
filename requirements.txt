@@ -1,3 +1,4 @@
+# Core dependencies cho train / evaluate / predict / Web Demo FastAPI
 torch>=2.0.0
 numpy>=1.24.0
 Pillow>=10.0.0
@@ -7,3 +8,7 @@ matplotlib>=3.7.0
 fastapi>=0.110.0
 uvicorn[standard]>=0.27.0
 python-multipart>=0.0.9
+
+# Optional dependencies (không bắt buộc cho Web Demo / CLI chính):
+# - Notebook Colab/Kaggle tải dữ liệu: kagglehub
+# - Script sinh báo cáo Word (scripts/generate_report.py): python-docx, latex2mathml, lxml

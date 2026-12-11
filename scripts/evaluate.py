@@ -16,8 +16,23 @@ from sklearn.metrics import (
 )
 from torch.utils.data import DataLoader
 
-from models.cnn_model import BrainTumorCNN
+from models.cnn_model import BrainTumorCNN, PlainCNN
 from scripts.dataset import BrainMRIDataset, CLASS_NAMES, collect_mri_samples
+
+
+def _build_model(model_choice: str, state_dict: dict) -> torch.nn.Module:
+    if model_choice == "brain_tumor_cnn":
+        return BrainTumorCNN(in_channels=1, num_classes=2)
+    if model_choice == "plain_cnn":
+        return PlainCNN(in_channels=1, num_classes=2)
+
+    keys = set(state_dict.keys())
+    has_se_or_shortcut = any(".se." in k or ".shortcut." in k for k in keys)
+    if has_se_or_shortcut:
+        return BrainTumorCNN(in_channels=1, num_classes=2)
+    if keys == set(PlainCNN(in_channels=1, num_classes=2).state_dict().keys()):
+        return PlainCNN(in_channels=1, num_classes=2)
+    raise ValueError("Không thể tự nhận diện kiến trúc từ state_dict. Vui lòng truyền --model tường minh.")
 
 
 def save_confusion_matrix(cm: np.ndarray, out_path: Path):
@@ -43,26 +58,34 @@ def save_confusion_matrix(cm: np.ndarray, out_path: Path):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Đánh giá BrainTumorCNN trên tập Test độc lập")
+    parser = argparse.ArgumentParser(description="Đánh giá mô hình CNN trên tập Test độc lập")
     parser.add_argument("--test_dir", type=str, default="dataset/test")
     parser.add_argument("--weights", type=str, default="models/weights/best_brain_tumor_cnn.pth")
+    parser.add_argument("--model", type=str, default="auto", choices=["auto", "brain_tumor_cnn", "plain_cnn"])
     parser.add_argument("--batch_size", type=int, default=32)
-    parser.add_argument("--preprocess", action="store_true", help="Bật tiền xử lý (mặc định tự đọc từ checkpoint)")
+    parser.add_argument(
+        "--preprocess",
+        action=argparse.BooleanOptionalAction,
+        default=None,
+        help="Bật/tắt tiền xử lý (--preprocess / --no-preprocess). Mặc định đọc từ checkpoint.",
+    )
+    parser.add_argument("--out_cm", type=str, default=None, help="Đường dẫn lưu Confusion Matrix (tùy chọn)")
     parser.add_argument("--no_dedup", action="store_true")
     args = parser.parse_args()
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     ckpt = torch.load(args.weights, map_location=device, weights_only=True)
-    img_size = ckpt.get("img_size", 224)
-    use_preprocess = args.preprocess or bool(ckpt.get("preprocess", False))
+    img_size = int(ckpt.get("img_size", 224))
+    use_preprocess = bool(ckpt.get("preprocess", False)) if args.preprocess is None else args.preprocess
 
     x_test, y_test = collect_mri_samples(args.test_dir, deduplicate=not args.no_dedup)
 
     test_ds = BrainMRIDataset(x_test, y_test, img_size=img_size, augment=False, preprocess=use_preprocess)
     test_loader = DataLoader(test_ds, batch_size=args.batch_size, shuffle=False, num_workers=0)
 
-    model = BrainTumorCNN(in_channels=1, num_classes=2).to(device)
-    model.load_state_dict(ckpt["model_state_dict"])
+    state_dict = ckpt["model_state_dict"]
+    model = _build_model(args.model, state_dict).to(device)
+    model.load_state_dict(state_dict, strict=True)
     model.eval()
 
     all_preds, all_probs, all_targets = [], [], []
@@ -90,7 +113,9 @@ def main():
     print(classification_report(all_targets, all_preds, target_names=CLASS_NAMES, zero_division=0))
 
     cm = confusion_matrix(all_targets, all_preds)
-    out_cm = Path(args.weights).parent / "confusion_matrix.png"
+    weights_path = Path(args.weights)
+    out_cm = Path(args.out_cm) if args.out_cm else weights_path.parent / f"confusion_matrix_{weights_path.stem}.png"
+    out_cm.parent.mkdir(parents=True, exist_ok=True)
     save_confusion_matrix(cm, out_cm)
     print(f"[Done] Đã lưu Confusion Matrix tại: {out_cm}")
 
